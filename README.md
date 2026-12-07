@@ -1,6 +1,6 @@
 # claude-skills-ru
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![version](https://img.shields.io/badge/version-0.1.1-green.svg) [![validate](https://github.com/Samobranka-AI/claude-skills-ru/actions/workflows/validate.yml/badge.svg)](https://github.com/Samobranka-AI/claude-skills-ru/actions/workflows/validate.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![version](https://img.shields.io/badge/version-0.1.2-green.svg) [![validate](https://github.com/Samobranka-AI/claude-skills-ru/actions/workflows/validate.yml/badge.svg)](https://github.com/Samobranka-AI/claude-skills-ru/actions/workflows/validate.yml)
 
 Скиллы для Claude Code и других агентов на русском: SEO под Яндекс и Алису, живой русский текст без следов ИИ, цветовые пары для превью и сайтов.
 
