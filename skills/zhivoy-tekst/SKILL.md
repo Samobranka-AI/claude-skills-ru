@@ -5,7 +5,7 @@ license: MIT
 metadata:
   version: 1.1.0
   language: ru
-  based_on: "humanizer-ru (MIT, Ilya Utov), blader/humanizer (MIT, Siqi Chen), talkstream/ru-text (MIT, Arseniy Kamyshev); см. NOTICE.md в корне репозитория"
+  based_on: "humanizer-ru (MIT, Ilya Utov), blader/humanizer (MIT, Siqi Chen), talkstream/ru-text (MIT, Arseniy Kamyshev); полные тексты лицензий в LICENSE-THIRD-PARTY рядом с этим файлом"
 ---
 
 # Живой текст: писать так, чтобы не читалось как машинный текст
@@ -108,9 +108,10 @@ metadata:
 ## Порядок работы
 
 1. Написать текст по логике газетной заметки (для чата — по разделу «Режим чата»).
-2. Прогнать проверку: `python3 scripts/proverka.py файл.txt`, для сообщения в чат
-   `python3 scripts/proverka.py --chat файл.txt` (длина, нумерация, ярлыки, тире,
+2. Прогнать проверку: `python3 <папка-скилла>/scripts/proverka.py файл.txt`, для сообщения в чат
+   `python3 <папка-скилла>/scripts/proverka.py --chat файл.txt` (длина, нумерация, ярлыки, тире,
    «ёлочки», фразы чат-бота, нет следующего шага)
+   Скрипт лежит в `scripts/` рядом с этим SKILL.md: запускай по полному пути от папки скилла. В Windows пиши `py -3` вместо `python3`. Флаг `--strict` даёт код возврата 1, если вес замечаний 5 и выше; код 2 значит, что файл не найден, не читается или не в UTF-8; иначе 0. Справка: `--help`.
 3. Исправить найденное. Скрипт показывает контекст, а не просто счётчик.
 4. Прочитать вслух первый и последний абзац. Если звучит как пресс-релиз — переписать.
 

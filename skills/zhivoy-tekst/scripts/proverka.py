@@ -5,10 +5,16 @@
     python3 proverka.py файл.md [файл2.md ...]
     cat текст.txt | python3 proverka.py
     python3 proverka.py --chat ответ.txt   # сообщение в чат: Kwork, Telegram, WhatsApp
+    python3 proverka.py --strict файл.md   # код возврата 1, если вес замечаний 5 и выше
 
 Показывает не счётчик, а конкретные места с контекстом — чтобы сразу править.
-Ничего не меняет в файлах.
+Ничего не меняет в файлах. В Windows запускайте через `py -3`.
+
+Коды возврата: 0 — готово (или есть замечания без --strict); 1 — с --strict вес 5 и выше;
+2 — файл не найден, не читается, не в UTF-8, либо неизвестный флаг.
 """
+
+HELP = __doc__
 
 import sys
 import re
@@ -104,7 +110,8 @@ def scan_chat(body: str) -> list:
     return notes
 
 
-def scan(text: str, name: str, chat: bool = False) -> int:
+def scan(text: str, name: str, chat: bool = False):
+    """Возвращает (число замечаний, вес)."""
     body = text
     # фронтматтер не проверяем — это служебные поля
     if body.startswith('---'):
@@ -139,7 +146,7 @@ def scan(text: str, name: str, chat: bool = False) -> int:
     print(f"\n{'='*70}\n{name}  —  {len(body)} знаков{mode}")
     if not found and not notes and dash_rate <= 0.6:
         print("  чисто")
-        return 0
+        return 0, 0
 
     by_label = {}
     for w, label, hit, ctx in found:
@@ -165,25 +172,57 @@ def scan(text: str, name: str, chat: bool = False) -> int:
     verdict = ("переписать" if score >= 12 else
                "поправить точечно" if score >= 5 else "почти чисто")
     print(f"\n  итог: {len(found) + len(notes)} замечаний, вес {score} → {verdict}")
-    return len(found) + len(notes)
+    return len(found) + len(notes), score
 
 
 def main() -> int:
-    chat = '--chat' in sys.argv[1:]
-    args = [a for a in sys.argv[1:] if not a.startswith('-')]
-    if not args:
-        data = sys.stdin.read()
-        scan(data, 'текст со входа', chat)
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding='utf-8', errors='replace')
+        except (AttributeError, ValueError):
+            pass
+    argv = sys.argv[1:]
+    if '--help' in argv or '-h' in argv:
+        print(HELP)
         return 0
-    total = 0
-    for path in args:
-        if not os.path.isfile(path):
-            print(f"нет файла: {path}", file=sys.stderr)
-            continue
-        with open(path, encoding='utf-8') as f:
-            total += scan(f.read(), os.path.basename(path), chat)
-    print(f"\n{'='*70}\nвсего совпадений по всем файлам: {total}")
-    return 0
+    known = {'--chat', '--strict'}
+    unknown = [a for a in argv if a.startswith('-') and a not in known]
+    if unknown:
+        print(f"неизвестный флаг: {' '.join(unknown)}\n", file=sys.stderr)
+        print(HELP, file=sys.stderr)
+        return 2
+    chat = '--chat' in argv
+    strict = '--strict' in argv
+    args = [a for a in argv if not a.startswith('-')]
+    worst = 0
+    if not args:
+        if sys.stdin.isatty():
+            print("Текст не передан. Укажите файл или подайте текст на вход:\n", file=sys.stderr)
+            print(HELP, file=sys.stderr)
+            return 2
+        data = sys.stdin.buffer.read().decode('utf-8', 'replace')
+        _, score = scan(data, 'текст со входа', chat)
+        worst = score
+    else:
+        total = 0
+        for path in args:
+            try:
+                with open(path, encoding='utf-8-sig') as f:
+                    text = f.read()
+            except FileNotFoundError:
+                print(f"нет файла: {path}", file=sys.stderr)
+                return 2
+            except UnicodeDecodeError:
+                print(f"файл не в кодировке UTF-8: {path}", file=sys.stderr)
+                return 2
+            except OSError as e:
+                print(f"не удалось прочитать {path}: {e.strerror}", file=sys.stderr)
+                return 2
+            count, score = scan(text, os.path.basename(path), chat)
+            total += count
+            worst = max(worst, score)
+        print(f"\n{'='*70}\nвсего совпадений по всем файлам: {total}")
+    return 1 if strict and worst >= 5 else 0
 
 
 if __name__ == '__main__':

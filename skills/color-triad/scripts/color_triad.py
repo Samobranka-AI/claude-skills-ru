@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Проверка палитры по правилу «треть круга» (триада на художественном круге RYB).
 
-Использование:
+Использование (в Windows `py -3` вместо `python3`):
   python3 color_triad.py "#C8102E" "#1F3A5F" ["#D9A441" ...]   — проверить цвета
   python3 color_triad.py --suggest "#F28C28"                    — подобрать пару к цвету
 
+Ошибки: код возврата 2 при неверном цвете или аргументах.
 Первые два цвета считаются главной парой: идеал 120° между ними на круге RYB
 (тот самый круг «первичный / вторичный / третичный», где напротив красного зелёный).
 Дальше скрипт подсказывает, каким текстом (белым или чёрным) писать поверх каждого
 цвета по контрасту WCAG: пара цветов работает на внимание, текст должен читаться.
 """
-import colorsys, sys
+import colorsys, re, sys
 
 # Опорные точки: тон в RGB/HSV -> тон на круге RYB (Иттен). Между ними линейно.
 RGB2RYB = [(0, 0), (30, 60), (60, 120), (120, 180), (240, 240), (280, 300), (360, 360)]
@@ -26,8 +27,18 @@ def interp(x, table):
     return x
 
 
+HEX_RE = re.compile(r"#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})")
+
+
+class BadColor(ValueError):
+    pass
+
+
 def parse(h):
-    h = h.lstrip("#")
+    m = HEX_RE.fullmatch(h.strip())
+    if not m:
+        raise BadColor(f"не цвет: «{h}». Нужен hex вида #RGB или #RRGGBB, например #C8102E")
+    h = m.group(1)
     if len(h) == 3:
         h = "".join(c * 2 for c in h)
     return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
@@ -70,6 +81,9 @@ def suggest(hexcol):
     rgb = parse(hexcol)
     hue, s, v = ryb_hue(rgb)
     print(f"{hexcol}: {name(hue)} (RYB {hue:.0f}°)")
+    if s < 0.18:
+        print("  цвет нейтральный, пару по кругу не подобрать")
+        return
     for sign in (+1, -1):
         target = (hue + sign * 120) % 360
         h = ryb_to_rgb_hue(target) / 360
@@ -103,11 +117,29 @@ def check(cols):
         print(f"Акцент {c}: {dist(h, ryb_hue(a)[0]):.0f}° от {c1}, {dist(h, ryb_hue(b)[0]):.0f}° от {c2}")
 
 
-if __name__ == "__main__":
+def main():
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     args = sys.argv[1:]
-    if not args:
-        print(__doc__)
-    elif args[0] == "--suggest":
-        suggest(args[1])
-    else:
-        check(args)
+    try:
+        if not args or args[0] in ("-h", "--help"):
+            print(__doc__)
+            return 0
+        if args[0] == "--suggest":
+            if len(args) < 2:
+                print("--suggest требует цвет: --suggest \"#F28C28\"", file=sys.stderr)
+                return 2
+            suggest(args[1])
+        else:
+            check(args)
+    except BadColor as e:
+        print(e, file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

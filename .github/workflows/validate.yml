@@ -11,9 +11,12 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
       - name: Frontmatter, JSON, секреты
@@ -22,5 +25,11 @@ jobs:
         run: |
           python3 skills/color-triad/scripts/color_triad.py "#C8102E" "#1F3A5F"
           echo "Привозим цветы за 90 минут. Заказ до 18:00 приедет сегодня." | python3 skills/zhivoy-tekst/scripts/proverka.py
+      - name: Скрипты возвращают правильные коды
+        run: |
+          printf 'Наша компания является лидером рынка. Безусловно, это уникальное предложение. Помните, что качество — главное.\n' > bad.txt
+          if python3 skills/zhivoy-tekst/scripts/proverka.py --strict bad.txt > /dev/null; then echo "ожидали код 1"; exit 1; fi
+          python3 skills/zhivoy-tekst/scripts/proverka.py nofile.txt 2> /dev/null && { echo "ожидали код 2"; exit 1; } || [ $? -eq 2 ]
+          python3 skills/color-triad/scripts/color_triad.py '#zzz' 2> /dev/null && { echo "ожидали код 2"; exit 1; } || [ $? -eq 2 ]
       # Проверку манифеста `claude plugin validate .` запускайте локально перед релизом:
       # в CI она потребовала бы установку Claude Code, а он требует ключ.

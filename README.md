@@ -13,6 +13,14 @@ Claude Code:
 /plugin install skills-ru-bundle@claude-skills-ru
 ```
 
+Отдельные скиллы:
+
+```
+/plugin install yandex-top3-seo@claude-skills-ru
+/plugin install zhivoy-tekst@claude-skills-ru
+/plugin install color-triad@claude-skills-ru
+```
+
 Ставьте либо весь набор (`skills-ru-bundle`), либо отдельные скиллы (`yandex-top3-seo`, `zhivoy-tekst`, `color-triad`), но не оба варианта сразу: скиллы задвоятся.
 
 Любые агенты (Codex, Cursor, Gemini CLI и другие, нужен Node.js):
@@ -61,6 +69,8 @@ npx skills add Samobranka-AI/claude-skills-ru
 python3 skills/zhivoy-tekst/scripts/proverka.py текст.md
 python3 skills/zhivoy-tekst/scripts/proverka.py --chat ответ.txt
 ```
+
+В Windows вместо `python3` пишите `py -3`. С флагом `--strict` скрипт возвращает код 1 при весе замечаний от 5, это удобно для CI.
 
 ## Чем отличается от западных наборов
 

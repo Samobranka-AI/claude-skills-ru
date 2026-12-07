@@ -32,6 +32,17 @@ def err(msg):
     errors.append(msg)
 
 
+def read(path):
+    """Читает файл как UTF-8 и приводит переводы строк к \\n."""
+    return path.read_text(encoding="utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+
+
+def unquote(value):
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        return value[1:-1]
+    return value
+
+
 def parse_frontmatter(text):
     if not text.startswith("---\n"):
         return None
@@ -48,7 +59,10 @@ def parse_frontmatter(text):
             if not m:
                 return None
             key = m.group(1)
-            fm[key] = m.group(2).strip()
+            fm[key] = unquote(m.group(2).strip())
+            if key == "description" and fm[key][:1] in (">", "|"):
+                err("description: блочные скаляры > и | не поддерживаются, пишите описание одной строкой")
+                fm[key] = ""
     return fm
 
 
@@ -58,7 +72,7 @@ def check_skills():
         err("в skills/ нет ни одного SKILL.md")
     for path in skills:
         folder = path.parent.name
-        text = path.read_text(encoding="utf-8")
+        text = read(path)
         fm = parse_frontmatter(text)
         if fm is None:
             err(f"{path.relative_to(ROOT)}: нет корректного frontmatter")
@@ -73,7 +87,8 @@ def check_skills():
             err(f"{path.relative_to(ROOT)}: недопустимое имя «{name}»")
         desc = fm.get("description", "")
         if not desc:
-            err(f"{path.relative_to(ROOT)}: пустой description")
+            if not any("блочные скаляры" in e for e in errors):
+                err(f"{path.relative_to(ROOT)}: пустой description")
         elif len(desc) > 1024:
             err(f"{path.relative_to(ROOT)}: description {len(desc)} знаков, максимум 1024")
         if text.count("\n") > 500:
@@ -81,19 +96,24 @@ def check_skills():
 
 
 def check_json():
+    broken_marketplace = False
     files = list(ROOT.rglob("*.json"))
     for path in files:
         if any(p in SKIP_DIRS for p in path.parts):
             continue
         try:
-            json.loads(path.read_text(encoding="utf-8"))
+            json.loads(read(path))
         except Exception as e:
             err(f"{path.relative_to(ROOT)}: невалидный JSON ({e})")
+            if path.name == "marketplace.json":
+                broken_marketplace = True
     mp = ROOT / ".claude-plugin" / "marketplace.json"
     if not mp.exists():
         err(".claude-plugin/marketplace.json не найден")
         return
-    data = json.loads(mp.read_text(encoding="utf-8"))
+    if broken_marketplace:
+        return
+    data = json.loads(read(mp))
     for key in ("name", "owner", "plugins"):
         if key not in data:
             err(f"marketplace.json: нет поля «{key}»")
