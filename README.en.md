@@ -31,7 +31,7 @@ The skills are written in Russian, because the Western sets do not cover Yandex 
 
 ## Paid tier (Russian-language)
 
-Everything above is free under MIT. There is also a private repository, `claude-skills-ru-pro`, by subscription: 490 RUB/month via Tribute. It holds `yandex-seo-pro` (a map of 100 SEO tasks, scripts for a site snapshot, Wordstat and Yandex SERP, an audit report template) and `brand-book` (brand book templates for people and AI agents), plus updates while the subscription is active. Access is granted by GitHub username. The sales terms and the subscription page are in Russian: [subscribe](https://web.tribute.tg/s/1fm6), [offer](https://telegra.ph/Publichnaya-oferta-podpiski-Samobranka-II-12-07).
+Everything above is free under MIT. There is also a private repository, `claude-skills-ru-pro`, by subscription: 490 RUB/month via Tribute. It holds `yandex-seo-pro` (a map of 100 SEO tasks, scripts for a site snapshot, Wordstat and Yandex SERP, an audit report template) and `brand-book` (brand book templates for people and AI agents), plus updates while the subscription is active. Access is granted by GitHub username. There is also a 1,490 RUB/month tier, "Masterskaya": everything in Pro plus one review of your site (up to 10 pages) or text (up to 10,000 characters) per month and up to 3 questions about the skills. The sales terms and subscription pages are in Russian: [Pro](https://web.tribute.tg/s/1fm6), [Masterskaya](https://web.tribute.tg/s/1fml), [offer](https://telegra.ph/Publichnaya-oferta-podpiski-Samobranka-II-12-07).
 
 ## License
 
