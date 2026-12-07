@@ -29,6 +29,10 @@ Manual: copy a folder from `skills/` into `~/.claude/skills/`.
 
 The skills are written in Russian, because the Western sets do not cover Yandex or Russian style rules.
 
+## Paid tier (Russian-language)
+
+Everything above is free under MIT. There is also a private repository, `claude-skills-ru-pro`, by subscription: 490 RUB/month via Tribute. It holds `yandex-seo-pro` (a map of 100 SEO tasks, scripts for a site snapshot, Wordstat and Yandex SERP, an audit report template) and `brand-book` (brand book templates for people and AI agents), plus updates while the subscription is active. Access is granted by GitHub username. The sales terms and the subscription page are in Russian: [subscribe](https://web.tribute.tg/s/1fm6), [offer](https://telegra.ph/Publichnaya-oferta-podpiski-Samobranka-II-12-07).
+
 ## License
 
 MIT, see [LICENSE](LICENSE). `zhivoy-tekst` builds on humanizer-ru, blader/humanizer and talkstream/ru-text (all MIT); see [NOTICE.md](NOTICE.md) and [LICENSE-THIRD-PARTY](skills/zhivoy-tekst/LICENSE-THIRD-PARTY).
