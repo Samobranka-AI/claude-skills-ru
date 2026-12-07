@@ -1,0 +1,56 @@
+{
+  "name": "claude-skills-ru",
+  "owner": {
+    "name": "Samobranka-AI"
+  },
+  "metadata": {
+    "description": "Русскоязычные скиллы для Claude Code и других агентов: SEO под Яндекс, живой русский текст, цветовые пары",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "skills-ru-bundle",
+      "description": "Все три скилла набора: yandex-top3-seo, zhivoy-tekst, color-triad",
+      "version": "0.1.0",
+      "source": "./",
+      "strict": false,
+      "license": "MIT",
+      "keywords": ["russian", "yandex", "seo", "copywriting", "color"],
+      "skills": [
+        "./skills/yandex-top3-seo",
+        "./skills/zhivoy-tekst",
+        "./skills/color-triad"
+      ]
+    },
+    {
+      "name": "yandex-top3-seo",
+      "description": "Аудит сайта по чеклисту из 41 пункта и справочник по выводу сайта в топ-3 Яндекса и Google и в ответы ИИ (Алиса AI, AI Overviews, ChatGPT, Perplexity)",
+      "version": "1.3.0",
+      "source": "./",
+      "strict": false,
+      "license": "MIT",
+      "keywords": ["seo", "yandex", "google", "alice", "geo"],
+      "skills": ["./skills/yandex-top3-seo"]
+    },
+    {
+      "name": "zhivoy-tekst",
+      "description": "Правила письма и проверочный скрипт: русский текст без следов ИИ-генерации",
+      "version": "1.1.0",
+      "source": "./",
+      "strict": false,
+      "license": "MIT",
+      "keywords": ["russian", "copywriting", "humanizer", "text"],
+      "skills": ["./skills/zhivoy-tekst"]
+    },
+    {
+      "name": "color-triad",
+      "description": "Цветовая пара на трети круга RYB: проверка палитры, подбор второго цвета, контраст текста",
+      "version": "1.0.0",
+      "source": "./",
+      "strict": false,
+      "license": "MIT",
+      "keywords": ["design", "color", "palette", "thumbnail"],
+      "skills": ["./skills/color-triad"]
+    }
+  ]
+}

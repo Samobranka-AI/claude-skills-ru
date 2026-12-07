@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Проверка репозитория: frontmatter у скиллов, валидность JSON, поиск секретов и личных путей.
+
+Запуск из корня репозитория: python3 scripts/validate.py [--release]
+Флаг --release дополнительно требует, чтобы в репозитории не осталось плейсхолдера владельца (его заменяют перед публикацией).
+Код возврата 0 — всё в порядке, 1 — есть ошибки.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ALLOWED = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
+NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+SECRET_RES = [
+    (re.compile("s" + "k-[A-Za-z0-9_\\-]{20,}"), "ключ API в стиле OpenAI"),
+    (re.compile(r"gh[pousr]_[A-Za-z0-9]{30,}"), "токен GitHub"),
+    (re.compile(r"AKIA[0-9A-Z]{16}"), "ключ AWS"),
+    (re.compile(r"xox[abprs]-[A-Za-z0-9-]{10,}"), "токен Slack"),
+    (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), "приватный ключ"),
+    (re.compile(r"(?i)(api[_-]?key|secret|password|passwd)\s*[:=]\s*['\"][^'\"\s]{12,}['\"]"), "похоже на пароль или ключ"),
+    (re.compile("/Us" + "ers/[A-Za-z0-9._-]+/"), "абсолютный путь пользователя macOS"),
+    (re.compile(r"/home/[A-Za-z0-9._-]+/"), "абсолютный путь пользователя Linux"),
+    (re.compile(r"[A-Za-z0-9._%+-]+@(gmail|yandex|mail|outlook)\.[a-z]{2,}"), "личная почта"),
+]
+SKIP_DIRS = {".git"}
+errors = []
+
+
+def err(msg):
+    errors.append(msg)
+
+
+def parse_frontmatter(text):
+    if not text.startswith("---\n"):
+        return None
+    end = text.find("\n---", 4)
+    if end == -1:
+        return None
+    fm = {}
+    key = None
+    for line in text[4:end].split("\n"):
+        if not line.strip():
+            continue
+        if line[0] not in " \t":
+            m = re.match(r"^([A-Za-z0-9_-]+):\s*(.*)$", line)
+            if not m:
+                return None
+            key = m.group(1)
+            fm[key] = m.group(2).strip()
+    return fm
+
+
+def check_skills():
+    skills = sorted((ROOT / "skills").glob("*/SKILL.md"))
+    if not skills:
+        err("в skills/ нет ни одного SKILL.md")
+    for path in skills:
+        folder = path.parent.name
+        text = path.read_text(encoding="utf-8")
+        fm = parse_frontmatter(text)
+        if fm is None:
+            err(f"{path.relative_to(ROOT)}: нет корректного frontmatter")
+            continue
+        for k in fm:
+            if k not in ALLOWED:
+                err(f"{path.relative_to(ROOT)}: нестандартное поле «{k}»")
+        name = fm.get("name", "")
+        if name != folder:
+            err(f"{path.relative_to(ROOT)}: name «{name}» не совпадает с папкой «{folder}»")
+        if not NAME_RE.match(name) or len(name) > 64:
+            err(f"{path.relative_to(ROOT)}: недопустимое имя «{name}»")
+        desc = fm.get("description", "")
+        if not desc:
+            err(f"{path.relative_to(ROOT)}: пустой description")
+        elif len(desc) > 1024:
+            err(f"{path.relative_to(ROOT)}: description {len(desc)} знаков, максимум 1024")
+        if text.count("\n") > 500:
+            err(f"{path.relative_to(ROOT)}: больше 500 строк, вынесите часть в references/")
+
+
+def check_json():
+    files = list(ROOT.rglob("*.json"))
+    for path in files:
+        if any(p in SKIP_DIRS for p in path.parts):
+            continue
+        try:
+            json.loads(path.read_text(encoding="utf-8"))
+        except Exception as e:
+            err(f"{path.relative_to(ROOT)}: невалидный JSON ({e})")
+    mp = ROOT / ".claude-plugin" / "marketplace.json"
+    if not mp.exists():
+        err(".claude-plugin/marketplace.json не найден")
+        return
+    data = json.loads(mp.read_text(encoding="utf-8"))
+    for key in ("name", "owner", "plugins"):
+        if key not in data:
+            err(f"marketplace.json: нет поля «{key}»")
+    for plug in data.get("plugins", []):
+        for s in plug.get("skills", []):
+            if not (ROOT / s / "SKILL.md").exists():
+                err(f"marketplace.json: плагин «{plug.get('name')}» ссылается на отсутствующий {s}")
+
+
+def check_secrets():
+    this = Path(__file__).resolve()
+    for path in ROOT.rglob("*"):
+        if not path.is_file() or any(p in SKIP_DIRS for p in path.parts) or path.resolve() == this:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for rx, label in SECRET_RES:
+            m = rx.search(text)
+            if m:
+                err(f"{path.relative_to(ROOT)}: {label}")
+
+
+def check_release():
+    this = Path(__file__).resolve()
+    placeholder = "OW" + "NER"
+    for path in ROOT.rglob("*"):
+        if not path.is_file() or any(p in SKIP_DIRS for p in path.parts) or path.resolve() == this:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        if placeholder in text:
+            err(f"{path.relative_to(ROOT)}: остался плейсхолдер {placeholder}")
+
+
+def main():
+    check_skills()
+    check_json()
+    check_secrets()
+    if "--release" in sys.argv[1:]:
+        check_release()
+    if errors:
+        print("Найдены ошибки:")
+        for e in errors:
+            print(" -", e)
+        return 1
+    print("Проверка пройдена: frontmatter, JSON, секреты.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
