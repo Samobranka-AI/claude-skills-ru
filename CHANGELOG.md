@@ -2,6 +2,12 @@
 
 Формат: [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/), версии по [SemVer](https://semver.org/lang/ru/).
 
+## [0.1.1] — 2026-12-07
+
+### Исправлено
+- Описания скиллов в кавычках: строгий YAML, `npx skills add` находит все три скилла.
+- Проверка CI читает frontmatter строгим YAML.
+
 ## [0.1.0] — 2026-12-07
 
 Первая версия.

@@ -66,6 +66,24 @@ def parse_frontmatter(text):
     return fm
 
 
+def check_strict_yaml(path, text):
+    """Строгий YAML: так frontmatter читают npx skills, claude.ai и другие агенты."""
+    try:
+        import yaml
+    except ImportError:
+        print("  (PyYAML не установлен, строгая проверка YAML пропущена: pip install pyyaml)")
+        return
+    parts = text.replace("\r\n", "\n").split("---", 2)
+    if len(parts) < 3:
+        return
+    try:
+        yaml.safe_load(parts[1])
+    except yaml.YAMLError as e:
+        first = str(e).splitlines()[0]
+        err(f"{path.relative_to(ROOT)}: frontmatter не читается как YAML ({first}); "
+            "значение с «: » возьмите в кавычки")
+
+
 def check_skills():
     skills = sorted((ROOT / "skills").glob("*/SKILL.md"))
     if not skills:
@@ -73,6 +91,7 @@ def check_skills():
     for path in skills:
         folder = path.parent.name
         text = read(path)
+        check_strict_yaml(path, text)
         fm = parse_frontmatter(text)
         if fm is None:
             err(f"{path.relative_to(ROOT)}: нет корректного frontmatter")

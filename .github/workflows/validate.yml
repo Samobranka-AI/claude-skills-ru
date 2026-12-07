@@ -20,7 +20,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Frontmatter, JSON, секреты
-        run: python3 scripts/validate.py
+        run: |
+          python3 -m pip install --quiet pyyaml==6.0.2
+          python3 scripts/validate.py
       - name: Скрипты запускаются
         run: |
           python3 skills/color-triad/scripts/color_triad.py "#C8102E" "#1F3A5F"
