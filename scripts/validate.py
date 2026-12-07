@@ -159,7 +159,7 @@ def check_secrets():
 
 def check_release():
     this = Path(__file__).resolve()
-    placeholder = "OW" + "NER"
+    placeholder = re.compile("OW" + "NER|TRIBUTE_LINK|OFERTA_LINK|@БОТ")
     for path in ROOT.rglob("*"):
         if not path.is_file() or any(p in SKIP_DIRS for p in path.parts) or path.resolve() == this:
             continue
@@ -167,8 +167,9 @@ def check_release():
             text = path.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             continue
-        if placeholder in text:
-            err(f"{path.relative_to(ROOT)}: остался плейсхолдер {placeholder}")
+        m = placeholder.search(text)
+        if m:
+            err(f"{path.relative_to(ROOT)}: остался плейсхолдер {m.group(0)}")
 
 
 def main():
